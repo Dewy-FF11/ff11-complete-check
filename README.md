@@ -4,6 +4,8 @@ FINAL FANTASY XI のクエスト、カンパニエops、称号の「どれが終
 
 ゲーム内のコンプリートリストや称号変更NPCの一覧をスクリーンショット・動画で撮って読み込ませると、名前を読み取ってまとめてチェックできます。
 
+![画面](screenshot.jpg)
+
 ## 使い方
 
 1. ツールのページを開く：https://dewy-ff11.github.io/ff11-complete-check/
