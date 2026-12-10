@@ -1,0 +1,394 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>コンプリートチェック（FF11 クエスト・カンパニエops・称号）</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#151d33;--panel2:#1b2540;--line:#2a3658;--tx:#e8ecf5;--mu:#94a0bb;--ac:#e98bc0;--ok:#6fcf97;--warn:#f2c94c;--bad:#ff7b6b}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;background:var(--bg);color:var(--tx);font-size:14px}
+header{position:sticky;top:0;z-index:5;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 14px}
+h1{font-size:16px;margin:0 10px 0 0;display:inline-block}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.tabs{display:inline-flex;flex-wrap:wrap;gap:4px}
+.tabs button,.btn{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer;font:inherit}
+.btn:hover,.tabs button:hover{border-color:var(--mu)}
+.tabs button.on{background:var(--ac);color:#1a1020;border-color:var(--ac);font-weight:600}
+#tabs button.on{background:var(--ok);border-color:var(--ok);color:#06210f}
+#tabs:not(:empty)::before{content:"キャラ";color:var(--mu);font-size:12px;align-self:center;margin:0 2px 0 8px}
+.btn.pri{background:var(--ac);color:#1a1020;border-color:var(--ac);font-weight:600}
+.btn:disabled{opacity:.5;cursor:default}
+input[type=text],input[type=search],select{background:#0a0f1c;color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:5px 8px;font:inherit}
+#status{color:var(--mu);font-size:12px;margin-left:auto}
+main{padding:12px 14px;display:grid;grid-template-columns:270px 1fr;gap:14px}
+@media(max-width:820px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px}
+.sum div.l{display:grid;grid-template-columns:1fr auto;gap:2px 8px;padding:5px 4px;border-radius:5px;cursor:pointer}
+.sum div.l:hover,.sum div.l.sel{background:var(--panel2)}
+.bar{grid-column:1/3;height:5px;background:#0a0f1c;border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok)}
+.num{color:var(--mu);font-variant-numeric:tabular-nums;font-size:12px}
+.total{font-size:22px;font-weight:700}.total small{font-size:13px;color:var(--mu);font-weight:400}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--mu);font-weight:500;font-size:12px;position:sticky;top:0;background:var(--panel)}
+tr.done td.n{color:var(--mu)}tr.sub td{font-size:12px;padding-top:3px;padding-bottom:3px}tr.sub td.n{padding-left:18px}tr.ph td{opacity:.45}
+td.c{width:30px}td.lg{white-space:nowrap;color:var(--mu);font-size:12px}td.sm{color:var(--mu);font-size:12px}
+input[type=checkbox]{width:17px;height:17px;accent-color:var(--ok);cursor:pointer}
+.tag{font-size:11px;border:1px solid var(--line);border-radius:4px;padding:0 4px;color:var(--mu);margin-left:4px;white-space:nowrap}
+.tag.w{color:var(--warn);border-color:var(--warn)}.tag.g{color:var(--ok);border-color:var(--ok)}
+.empty{color:var(--mu);padding:20px;text-align:center}
+.note{color:var(--mu);font-size:12px;line-height:1.7}
+.note code{background:#0a0f1c;padding:1px 4px;border-radius:3px}
+#setup{max-width:760px;margin:30px auto;padding:20px}
+#setup h2{font-size:18px;margin:0 0 10px}
+#fdir{display:none}
+details summary{cursor:pointer;color:var(--mu);font-size:13px}
+/* 読み取り画面 */
+#ocr{position:fixed;inset:0;z-index:20;background:rgba(3,6,14,.85);display:none;overflow:auto}
+#ocr.open{display:block}
+#ocr .box{max-width:1100px;margin:20px auto;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+#ocr h2{font-size:17px;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+#ocr h2 .btn{margin-left:auto}
+#drop{border:2px dashed var(--line);border-radius:8px;padding:16px;text-align:center;color:var(--mu)}
+#drop.over{border-color:var(--ac);color:var(--tx)}
+#queue{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+#queue span{background:var(--panel2);border:1px solid var(--line);border-radius:5px;padding:2px 8px;font-size:12px}
+#cropWrap{position:relative;display:inline-block;max-width:100%;margin-top:6px;cursor:crosshair;user-select:none}
+#cropWrap canvas{max-width:100%;max-height:360px;display:block;border:1px solid var(--line)}
+#cropRect{position:absolute;border:2px solid var(--ac);background:rgba(233,139,192,.12);pointer-events:none;display:none}
+#prog{height:6px;background:#0a0f1c;border-radius:3px;overflow:hidden;margin:8px 0}#prog i{display:block;height:100%;width:0;background:var(--ac);transition:width .2s}
+#res td{font-size:13px}#res td.raw{color:var(--mu);font-size:12px;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#res select{max-width:360px}
+.lvl{font-variant-numeric:tabular-nums;font-size:12px}
+.lvl.hi{color:var(--ok)}.lvl.mid{color:var(--warn)}
+</style></head><body>
+<header>
+ <h1>コンプリートチェック</h1>
+ <span class="tabs" id="modes"><button data-m="q">クエスト</button><button data-m="c">カンパニエops</button><button data-m="t">称号</button></span>
+ <span class="tabs" id="tabs"></span>
+ <button class="btn" id="addChar">＋キャラ</button>
+ <button class="btn pri" id="openOcr" disabled>画像・動画から読み取る</button>
+ <span id="status"></span>
+ <div class="row" id="filters">
+  <select id="fLog"></select>
+  <select id="fCat" hidden></select>
+  <select id="fShow"><option value="todo">未完了だけ</option><option value="all">すべて</option><option value="done">完了だけ</option></select>
+  <input type="search" id="fq" placeholder="名前・依頼者・場所で検索" size="26">
+  <label class="note"><input type="checkbox" id="fPh"> 対象外も表示</label>
+  <span style="margin-left:auto;display:flex;gap:6px">
+   <button class="btn" id="charMenu">キャラの管理</button>
+   <button class="btn" id="romBtn">ゲームのデータを読み直す</button>
+  </span>
+ </div>
+</header>
+
+<section id="setup" class="card" hidden>
+ <h2>はじめに：ゲームのフォルダを選んでください</h2>
+ <p>クエスト・カンパニエops・称号の一覧は、パソコンに入っている FINAL FANTASY XI のデータから読みます。</p>
+ <p><label class="btn pri" for="fdir">FINAL FANTASY XI フォルダを選ぶ</label><input type="file" id="fdir" webkitdirectory multiple></p>
+ <p class="note">場所の例：<code>C:\Program Files (x86)\PlayOnline\SquareEnix\FINAL FANTASY XI</code><br>
+ フォルダを選ぶとブラウザが「アップロードしますか」と確認しますが、ファイルはどこにも送信されません（ブラウザの中で読むだけです）。ファイル数が多いので、選んでから少し待ちます。<br>
+ 読んだ一覧はこのブラウザに保存されるので、次からはフォルダを選ばずに使えます。ゲームをアップデートしたら「ゲームのデータを読み直す」を押してください。</p>
+ <p class="note" id="setupErr" style="color:var(--bad)"></p>
+</section>
+
+<main id="app" hidden>
+ <aside class="card sum"><div id="total"></div><div id="logs"></div>
+  <p class="note">並びはゲーム内のコンプリートリストと同じ順番です。カンパニエopsは軍ごとに分けています。「対象外」はゲームのデータにあっても今は受けられない枠で、集計に入れていません。</p>
+  <p class="note">チェックはこのブラウザの中だけに保存されます。ときどき「キャラの管理」から書き出してください。</p>
+  <p class="note">個人が作った非公式のツールです。株式会社スクウェア・エニックスとは関係ありません。ゲームのファイルは読むだけで、書き換えたり、ゲームの通信やメモリに触れたりはしません。FINAL FANTASY は株式会社スクウェア・エニックスの登録商標です。<a href="https://github.com/Dewy-FF11/ff11-complete-check" target="_blank" rel="noopener" style="color:var(--mu)">GitHub</a></p></aside>
+ <section class="card"><table><thead><tr><th></th><th>ログ</th><th>名前</th><th id="thG">依頼者</th><th id="thP">場所</th></tr></thead><tbody id="tb"></tbody></table><div id="empty" class="empty" hidden>該当する項目はありません</div></section>
+</main>
+
+<div id="ocr"><div class="box">
+ <h2>画像・動画から読み取る <button class="btn" id="ocrClose">閉じる</button></h2>
+ <p class="note">ゲーム内のコンプリートリスト（メインメニュー →「クエスト」「ミッション」の各ログ）や、称号変更NPCの一覧を撮ったスクリーンショット・動画から、名前を読み取ってチェックします。読み取りはこのブラウザの中で行い、画像はどこにも送信しません。<br>
+ 文字の読み取りには <a href="https://github.com/naptha/tesseract.js" target="_blank" rel="noopener" style="color:var(--mu)">Tesseract.js</a> を使います。初回だけ、読み取りのプログラムと日本語のデータ（数MB）をダウンロードします。</p>
+ <div id="drop">ここに画像・動画をドラッグ、または <label class="btn" for="ocrFiles">ファイルを選ぶ</label><input type="file" id="ocrFiles" accept="image/*,video/*" multiple hidden>
+  <div class="note">Ctrl+V でクリップボードの画像を貼り付けることもできます</div></div>
+ <div id="queue"></div>
+ <div id="cropBox" hidden>
+  <div class="note">読み取る範囲をドラッグで囲めます（リストのウィンドウだけを囲むと、速く正確になります）。囲まないと全体を読みます。範囲はすべての画像・動画に同じ位置で使います。 <button class="btn" id="cropReset">範囲を解除</button></div>
+  <div id="cropWrap"><canvas id="cropCv"></canvas><div id="cropRect"></div></div>
+ </div>
+ <div class="row">
+  <label class="note">読み取った項目を <select id="ocrAs"><option value="1">完了にする（コンプリートリスト・称号一覧）</option><option value="0">未完了にする（受けられる一覧など）</option></select></label>
+  <button class="btn pri" id="ocrRun" disabled>読み取る</button>
+  <span class="note" id="ocrMsg"></span>
+ </div>
+ <div id="prog"><i></i></div>
+ <div id="resBox" hidden>
+  <p class="note">チェックの付いた行を、いまのキャラ（<b id="ocrChar"></b>）に反映します。<span class="tag g">確実</span> は自動でチェックしています。<span class="tag w">要確認</span> は読み取りがあいまいなので、右の「読み取った文字」と見比べて、正しければチェックしてください。候補が違うときは名前を選び直せます。</p>
+  <table id="res"><thead><tr><th></th><th>名前</th><th></th><th>今の状態</th><th>読み取った文字</th></tr></thead><tbody></tbody></table>
+  <div class="row"><button class="btn pri" id="ocrApply">チェックした行を反映する</button><span class="note" id="applyMsg"></span></div>
+ </div>
+</div></div>
+
+<dialog id="charDlg" style="background:var(--panel);color:var(--tx);border:1px solid var(--line);border-radius:10px;max-width:560px">
+ <h3 style="margin-top:0">キャラの管理</h3>
+ <div class="row"><button class="btn" id="renChar">いまのキャラの名前を変える</button><button class="btn" id="delChar">いまのキャラを削除</button></div>
+ <h4>バックアップ</h4>
+ <p class="note">チェックした内容は、このブラウザの中だけに保存されます（作者やGitHubには送られません）。閲覧データを削除したり、別のパソコン・ブラウザで開いたりすると見えなくなるので、ときどき書き出しておいてください。</p>
+ <div class="row"><button class="btn" id="expBtn">ファイルに書き出す</button><label class="btn" for="impFile">ファイルから読み込む</label><input type="file" id="impFile" accept=".json,application/json" hidden></div>
+ <p class="note" id="charMsg"></p>
+ <form method="dialog" style="text-align:right"><button class="btn">閉じる</button></form>
+</dialog>
+
+<script id="consts" type="application/json">{"cats":["物資確保","軍需品調達","輸送運搬","治安維持","生産支援","侵攻支援","防衛支援","諜報工作","軍事訓練"],"opcat":{"拠点攻略":5,"黒太子討伐":5,"近衛討伐【外郭】":5,"近衛討伐【内郭】":5,"無影大王討伐":5,"補給部隊強襲":5,"野営地強襲":5,"拠点防衛":6,"友軍支援":6,"拠点偵察":7,"本営偵察":7,"敵兵装備偵察":7,"破壊工作":7,"拠点強襲":7,"闇障壁弱体":7,"兵士調練":8,"負傷兵救助":8,"戦略物資収集":0,"軍需品調達":1,"敵物資強奪":1,"兵員輸送":2,"軍需品運搬":2,"輸送計画立案":2,"職業訓練":4,"技術供与":4,"不審物回収":3,"巡回任務":3,"拠点防壁改装":3,"備蓄庫増築":3,"増築資材運搬":3,"金剛王討伐":5,"即身成神討伐":5},"mitodoke":[["Tumbling Truffle","ラテーヌ高原","K-6",""],["Tottering Toby","バタリア丘陵","G-6～G-7 H-6",""],["Blubbery Bulge","ダボイ","E-10","ナイトジョブ取得クエストの井戸近辺"],["Black Triple Stars","ロランベリー耕地","H-9 I-9～I-10","18:00～5:00限定"],["Drooling Daisy","ロランベリー耕地","D-11","クロウラーの巣を抜けた先"],["Jolly Green","パシュハウ沼","H7 I-7～I-8 J-8",""],["Sharp-Eared Ropipi","東サルタバルタ","I-11～J-11","J-7付近にPOPすることもある"],["Buburimboo","ブブリム半島","K-7",""],["Daggerclaw Dracos","メリファト山地","K-10～K-11",""],["Trickster Kinetix","クフィム島","G-6～G-7",""],["Ixtab","デルクフの塔上層","F-6","11階、12階"],["Gargantua","ボスディン氷河","I-8～J-8",""],["Shadow Eye","ザルカバード","E-7～E-8",""],["Boreal Coeurl","ザルカバード","J-6","限界突破クエスト「すべての高い山に登れ」"],["Boreal Hound","ザルカバード","G-10","限界突破クエスト「すべての高い山に登れ」"],["Boreal Tiger","ザルカバード","I-5","限界突破クエスト「すべての高い山に登れ」"]]}</script>
+<script>
+/* ===== core: ROM の読み取りと、文字認識の結果の照合（画面に依存しない部分） ===== */
+const SJ=new TextDecoder('shift_jis');
+const QLOGS=[['サンドリア',55586,'176/46'],['バストゥーク',55587,'176/47'],['ウィンダス',55588,'176/48'],['ジュノ',55589,'176/49'],['その他',55590,'176/50'],['辺境',55591,'176/51'],['アトルガン',55592,'176/52'],['過去',55602,'196/3'],['アビセア',55593,'242/63'],['アドゥリン',55619,'293/67'],['ワークス',55620,'293/68']];
+const OPSF=[55604,'196/5'],TITLEF=[55584,'180/77'];
+const ARMY=['王国','共和国','連邦'];
+const LOGS=[...QLOGS.map(l=>l[0]),...ARMY.map(a=>'カンパニエ（'+a+'軍）'),'称号'];
+const CAT=[...QLOGS.map(()=>'q'),'c','c','c','t'];
+const TLOG=LOGS.length-1;
+
+function romPath(ft,id,fallback){
+  if(ft&&id*2+2<=ft.byteLength){const v=new DataView(ft).getUint16(id*2,true);if(v)return 'ROM/'+(v>>7)+'/'+(v&0x7f)+'.DAT'}
+  return 'ROM/'+fallback+'.DAT'}
+
+// d_msg 形式（クエスト・ops・称号のファイル）
+function dmsg(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  const es=dv.getUint32(0x20,true),n=dv.getUint32(0x28,true),x=dv.getUint32(0x2c,true);
+  if(!es||0x40+es*n>u8.length)throw new Error('想定と違う形式のファイルです');
+  const out=[];
+  for(let i=0;i<n;i++){
+    const e=u8.slice(0x40+i*es,0x40+(i+1)*es);if(x)for(let j=0;j<e.length;j++)e[j]^=0xff;
+    const ev=new DataView(e.buffer),c=ev.getUint32(0,true),vals=[];
+    if(c>32){out.push(vals);continue}
+    for(let k=0;k<c;k++){
+      const off=ev.getUint32(4+8*k,true),typ=ev.getUint32(8+8*k,true);
+      if(typ===0){let s=off+28,t=s;while(t<e.length&&e[t])t++;vals.push(s<e.length?SJ.decode(e.subarray(s,t)):'')}
+      else vals.push(off+4<=e.length?ev.getUint32(off,true):null)}
+    out.push(vals)}
+  return out}
+
+// ゲームでは受けられない・名前だけの枠（集計に入れない）
+function isPh(log,nm,id){
+  return /^[A-Z]{2}クエスト$/.test(nm)||nm==='（仮）'||nm==='鉄は熱いうちに'||/^遺跡の謎＜/.test(nm)||nm==='サハギンのカギ'||(log===5&&id===164&&nm==='神威')||/^拠点物資:/.test(nm)||/:$/.test(nm)}
+
+// files: {quest:[buf×11], ops:buf, titles:buf}
+function buildModel(files,K){
+  const items=[],seen=new Set();
+  const push=o=>{o.key=o.log+'-'+o.id;if(seen.has(o.key))return;seen.add(o.key);items.push(o)};
+  files.quest.forEach((buf,log)=>{
+    for(const x of dmsg(buf)){
+      const id=x[0];let nm=x[1];if(typeof id!=='number'||typeof nm!=='string')continue;
+      nm=nm.trim();if(!nm||/^[A-Z]{2}クエスト\d+$/.test(nm))continue;
+      let rep=0;if(nm[0]==='+'){rep=1;nm=nm.slice(1)}
+      const m=/依頼者：\n　([^\n]*)\n　　／　([^\n]*)/.exec(typeof x[2]==='string'?x[2]:'');
+      push({log,id,name:nm,rep,giver:m?m[1]:'',place:m?m[2]:'',ph:isPh(log,nm,id)?1:0})}});
+  for(const x of dmsg(files.ops)){
+    const id=x[0],nm=typeof x[1]==='string'?x[1].trim():'';if(typeof id!=='number')continue;
+    const m=/^(.*?)（(王国|共和国|連邦)軍）$/.exec(nm);if(!m)continue;
+    const disp=m[1].trim(),base=disp.replace(/\s*[IVX]+$/,''),ci=K.opcat[base];
+    const g=/募集要員：([^\n]*)/.exec(typeof x[2]==='string'?x[2]:'');
+    push({log:QLOGS.length+ARMY.indexOf(m[2]),id,name:disp,ocrName:nm,rep:0,giver:g?'募集 '+g[1].trim():'',place:ci==null?'':K.cats[ci],ph:0})}
+  dmsg(files.titles).forEach((x,i)=>{const nm=typeof x[0]==='string'?x[0].trim():'';if(i&&nm&&nm!=='0')push({log:TLOG,id:i,name:nm,rep:0,giver:'',place:'',ph:0})});
+  // 並び：ログ順（同じログの中はゲームのデータ順）
+  const order=new Map(items.map((q,i)=>[q,i]));items.sort((a,b)=>a.log-b.log||order.get(a)-order.get(b));
+  return items}
+
+/* ===== 照合 ===== */
+function norm(s){return s.normalize('NFKC').replace(/[|!l1\[\]【】]/g,'I').replace(/[\s・\-~〜～「」『』()（）{}'"`*<>＜＞:：!！?？、。,.…ー一_=+]/g,'')}
+const SKIPLINE=/コンプリートリスト|オファーリスト|オファーを受け|どれにする|^\s*(やめる|もどる)\s*$/;
+function semi(p,t){ // p を t のどこかの部分文字列に合わせたときの最小の編集距離
+  const m=p.length;let col=new Array(m+1);for(let i=0;i<=m;i++)col[i]=i;let best=m;
+  for(const ch of t){const nw=[0];for(let i=1;i<=m;i++)nw.push(Math.min(col[i]+1,nw[i-1]+1,col[i-1]+(p[i-1]!==ch?1:0)));col=nw;if(col[m]<best)best=col[m]}
+  return best}
+function makeCands(items){return items.filter(q=>!q.ph).map(q=>({q,n:[...norm(q.ocrName||q.name)]})).filter(c=>c.n.length)}
+function scoreLine(line,cands,top=8){
+  const n=[...norm(line)];if(n.length<2)return [];
+  const out=[];
+  for(let i=0;i<cands.length;i++){const cn=cands[i].n;
+    if(cn.length>n.length+6)continue;
+    const d=semi(cn,n);let sc=1-d/cn.length;if(sc<0.3)continue;
+    const extra=Math.max(0,n.length-cn.length-d);sc-=0.5*extra/n.length;
+    if(cn.length<=3&&d>0)sc-=0.15;
+    out.push([sc,i])}
+  out.sort((a,b)=>b[0]-a[0]);return out.slice(0,top)}
+// 1枚の画像の文字認識結果 → 行ごとの候補と、選んだ項目
+function matchText(text,cands){
+  const lines=text.split('\n').map(s=>s.trim()).filter(s=>s&&!SKIPLINE.test(s));
+  const S=lines.map(l=>scoreLine(l,cands));
+  const vote=new Map();for(const s of S)if(s[0]&&s[0][0]>=0.7){const lg=cands[s[0][1]].q.log;vote.set(lg,(vote.get(lg)||0)+1)}
+  let dom=null,dv=0;for(const[k,v]of vote)if(v>dv){dom=k;dv=v}
+  const res=[];
+  lines.forEach((l,k)=>{if(!S[k].length)return;const c=S[k].map(([sc,i])=>[sc+(cands[i].q.log===dom?0.08:0),i]).sort((a,b)=>b[0]-a[0]);res.push({line:l,c})});
+  // 称号以外はゲーム内の一覧と同じ並び → 上から下へ番号が増える組み合わせの中で一番当てはまるものを選ぶ
+  if(dom!==TLOG){
+    let best=new Map([[-1,[0,[]]]]);
+    res.forEach((r,k)=>{const nb=new Map(best);
+      for(const[last,[tot,pk]]of best)for(const[sc,i]of r.c){if(sc<0.5||i<=last)continue;const t=tot+sc;const cur=nb.get(i);if(!cur||cur[0]<t)nb.set(i,[t,pk.concat([[k,sc,i]])])}
+      best=nb});
+    let bt=[-1,[]];for(const v of best.values())if(v[0]>bt[0])bt=v;
+    const pick=new Map(bt[1].map(([k,sc,i])=>[k,[sc,i]]));
+    res.forEach((r,k)=>r.pick=pick.get(k)||null)}
+  else res.forEach(r=>r.pick=r.c[0][0]>=0.5?r.c[0]:null);
+  // I・II・III の違いだけの候補が近い点数なら「要確認」にする（ゲームの I の字は読み違えやすい）
+  for(const r of res){if(!r.pick)continue;const [sc,i]=r.pick;if(!/[^\s\u3000IVX]I+(?![A-Za-z])/.test(cands[i].q.name))continue;const ki=cands[i].k??=cands[i].n.join('').replace(/I+/g,'I');
+    r.amb=r.c.some(([s2,j])=>j!==i&&sc-s2<0.15&&(cands[j].k??=cands[j].n.join('').replace(/I+/g,'I'))===ki)}
+  return {dom,res}}
+
+if(typeof module!=='undefined')module.exports={dmsg,buildModel,romPath,QLOGS,OPSF,TITLEF,LOGS,CAT,norm,makeCands,matchText,scoreLine};
+
+</script>
+<script>
+{
+const K=JSON.parse(document.getElementById('consts').textContent);
+const $=id=>document.getElementById(id);
+const LS={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));return true}catch(e){return false}}};
+const st=t=>$('status').textContent=t;
+let ITEMS=[],IDX={},chars=LS.get('fcc-chars',[]),cur=LS.get('fcc-cur',null),mode=LS.get('fcc-mode','q'),CANDS=null;
+const saveChars=()=>{if(!LS.set('fcc-chars',chars))st('保存できませんでした（ブラウザの保存領域がいっぱいかもしれません）')};
+const curChar=()=>chars.find(c=>c.id===cur);
+const isDone=(c,k)=>!!(c&&c.done&&c.done[k]);
+
+/* ---------- ゲームのデータを読む ---------- */
+function setModel(items){ITEMS=items;IDX={};items.forEach((q,i)=>IDX[q.key]=i);CANDS=null;
+  const mi=items.find(q=>q.log===3&&q.name==='魔法人形「みとどけくん」');if(mi)mi.sub=K.mitodoke;
+  $('setup').hidden=true;$('app').hidden=false;$('filters').hidden=false;$('openOcr').disabled=false;fillLogs();renderAll()}
+async function readFolder(files){
+  const err=$('setupErr');err.textContent='';st('ゲームのデータを読んでいます…');
+  try{
+    const map=new Map();for(const f of files){const p=(f.webkitRelativePath||f.name).replace(/\\/g,'/').toUpperCase();map.set(p,f)}
+    const find=rel=>{const key='/'+rel.toUpperCase();let best=null;for(const[p,f]of map)if(p.endsWith(key)&&(!best||p.length<best[0].length))best=[p,f];return best&&best[1]};
+    const ftf=find('FTABLE.DAT');if(!ftf)throw new Error('FTABLE.DAT が見つかりません。FINAL FANTASY XI フォルダを選んでください。');
+    const ft=await ftf.arrayBuffer();
+    const get=async(id,fb)=>{let p=romPath(ft,id,fb),f=find(p);if(!f){p=romPath(null,id,fb);f=find(p)}if(!f)throw new Error(p+' が見つかりません');return f.arrayBuffer()};
+    const quest=[];for(const l of QLOGS)quest.push(await get(l[1],l[2]));
+    const items=buildModel({quest,ops:await get(...OPSF),titles:await get(...TITLEF)},K);
+    if(items.length<500)throw new Error('一覧をうまく読めませんでした（'+items.length+'件）');
+    LS.set('fcc-model',{v:1,at:Date.now(),items});setModel(items);st('ゲームのデータを読みました（'+items.filter(q=>!q.ph).length+'件）')
+  }catch(e){err.textContent=e.message||String(e);st('');$('setup').hidden=false}}
+$('fdir').onchange=e=>{const fs=[...e.target.files];e.target.value='';if(fs.length)readFolder(fs)};
+$('romBtn').onclick=()=>{$('app').hidden=true;$('setup').hidden=false;$('setup').scrollIntoView()};
+
+/* ---------- 一覧の表示 ---------- */
+function fillLogs(){
+  const s=$('fLog');s.textContent='';const a=document.createElement('option');a.value='';a.textContent=mode==='q'?'すべてのログ':mode==='c'?'すべての軍':'称号';s.appendChild(a);
+  LOGS.forEach((l,i)=>{if(CAT[i]!==mode||mode==='t')return;const o=document.createElement('option');o.value=i;o.textContent=l;s.appendChild(o)});s.hidden=mode==='t';
+  const c=$('fCat');c.textContent='';c.hidden=mode!=='c';const b=document.createElement('option');b.value='';b.textContent='すべての指令種別';c.appendChild(b);K.cats.forEach(x=>{const o=document.createElement('option');o.value=x;o.textContent=x;c.appendChild(o)});
+  $('thG').textContent=mode==='q'?'依頼者':mode==='c'?'募集':'';$('thP').textContent=mode==='q'?'場所':mode==='c'?'指令種別':'';$('fPh').parentNode.hidden=mode!=='q'}
+document.querySelectorAll('#modes button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;LS.set('fcc-mode',mode);fillLogs();renderAll()});
+function renderTabs(){document.querySelectorAll('#modes button').forEach(b=>b.className=b.dataset.m===mode?'on':'');
+  const t=$('tabs');t.textContent='';chars.forEach(c=>{const b=document.createElement('button');b.textContent=c.name||'(名前なし)';if(c.id===cur)b.className='on';b.onclick=()=>{cur=c.id;LS.set('fcc-cur',cur);renderAll()};t.appendChild(b)})}
+function renderSum(){const c=curChar(),tot=$('total'),lg=$('logs');tot.textContent='';lg.textContent='';
+  if(!c){tot.innerHTML='<div class="note">上の「＋キャラ」でキャラを追加すると、チェックできるようになります。</div>';return}
+  let all=0,dn=0;const per=LOGS.map(()=>[0,0]);
+  for(const q of ITEMS){if(q.ph||CAT[q.log]!==mode)continue;per[q.log][1]++;all++;if(isDone(c,q.key)){per[q.log][0]++;dn++}}
+  const d=document.createElement('div');d.className='total';d.textContent=dn+' / '+all;const s=document.createElement('small');s.textContent='  ('+(all?Math.floor(dn/all*1000)/10:0)+'%)';d.appendChild(s);tot.appendChild(d);
+  if(mode==='t')return;const sel=$('fLog').value;
+  LOGS.forEach((l,i)=>{if(CAT[i]!==mode)return;const r=document.createElement('div');r.className='l'+(String(i)===sel?' sel':'');
+    const a=document.createElement('span');a.textContent=l;const b=document.createElement('span');b.className='num';const left=per[i][1]-per[i][0];b.textContent=per[i][0]+'/'+per[i][1]+(left?'（残'+left+'）':' ✓');
+    const bar=document.createElement('div');bar.className='bar';const f=document.createElement('i');f.style.width=(per[i][1]?per[i][0]/per[i][1]*100:0)+'%';bar.appendChild(f);
+    r.append(a,b,bar);r.onclick=()=>{$('fLog').value=String(i)===sel?'':i;renderAll()};lg.appendChild(r)})}
+const kana=s=>s.normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g,m=>String.fromCharCode(m.charCodeAt(0)-0x60));
+function td(cls,txt){const e=document.createElement('td');if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+function cb(on,dis,fn){const b=document.createElement('input');b.type='checkbox';b.checked=on;b.disabled=dis;b.onchange=()=>fn(b.checked);return b}
+function renderTable(){const c=curChar(),tb=$('tb');tb.textContent='';
+  const fl=$('fLog').value,fs=$('fShow').value,fq=kana($('fq').value.trim()),ph=$('fPh').checked&&mode==='q',fc=mode==='c'?$('fCat').value:'';
+  let n=0;const frag=document.createDocumentFragment();
+  for(const q of ITEMS){if(CAT[q.log]!==mode)continue;if(fc&&q.place!==fc)continue;if(fl!==''&&mode!=='t'&&q.log!=fl)continue;if(q.ph&&!ph)continue;
+    const d=isDone(c,q.key);if(fs==='todo'&&d)continue;if(fs==='done'&&!d)continue;if(fq&&!kana(q.name+' '+q.giver+' '+q.place).includes(fq))continue;
+    if(++n>3000)break;
+    const tr=document.createElement('tr');tr.className=(d?'done':'')+(q.ph?' ph':'');
+    const c1=td('c');c1.appendChild(cb(d,!c||q.ph,v=>toggle(q.key,v)));
+    const c3=td('n',q.name);if(q.rep){const t=document.createElement('span');t.className='tag';t.textContent='繰り返し';c3.appendChild(t)}if(q.ph){const t=document.createElement('span');t.className='tag';t.textContent='対象外';c3.appendChild(t)}
+    tr.append(c1,td('lg',LOGS[q.log]),c3,td('sm',q.giver),td('sm',q.place));frag.appendChild(tr);
+    if(q.sub){let sd=0;q.sub.forEach((s,j)=>{if(isDone(c,'s:'+q.key+':'+j))sd++});const t=document.createElement('span');t.className='tag';t.textContent='対象 '+sd+'/'+q.sub.length;c3.appendChild(t);
+      q.sub.forEach((s,j)=>{const sk='s:'+q.key+':'+j,sdn=isDone(c,sk);if(fs==='todo'&&sdn&&!d)return;const r=document.createElement('tr');r.className='sub'+(sdn?' done':'');
+        const a=td('c');a.appendChild(cb(sdn,!c,v=>{toggle(sk,v);renderTable()}));r.append(a,td(),td('n','└ '+s[0]),td('sm',s[1]+' '+s[2]),td('sm',s[3]));frag.appendChild(r)})}}
+  tb.appendChild(frag);$('empty').hidden=n>0}
+function renderAll(){renderTabs();renderSum();renderTable()}
+['fLog','fShow','fPh','fCat'].forEach(i=>$(i).onchange=renderAll);let tq;$('fq').oninput=()=>{clearTimeout(tq);tq=setTimeout(renderTable,150)};
+function toggle(k,v){const c=curChar();if(!c)return;c.done=c.done||{};if(v)c.done[k]=true;else delete c.done[k];saveChars();renderSum()}
+
+/* ---------- キャラ ---------- */
+$('addChar').onclick=()=>{const name=(prompt('キャラ名（このブラウザの中で区別するための名前です）')||'').trim();if(!name)return;const c={id:'c'+Date.now(),name,done:{}};chars.push(c);cur=c.id;saveChars();LS.set('fcc-cur',cur);renderAll()};
+$('charMenu').onclick=()=>{$('charMsg').textContent='';$('charDlg').showModal()};
+$('renChar').onclick=()=>{const c=curChar();if(!c)return;const n=(prompt('新しい名前',c.name)||'').trim();if(n){c.name=n;saveChars();renderAll()}};
+$('delChar').onclick=()=>{const c=curChar();if(!c)return;if(!confirm('「'+c.name+'」のチェックをすべて削除します。元に戻せません。よろしいですか？'))return;chars=chars.filter(x=>x!==c);cur=chars[0]?chars[0].id:null;saveChars();LS.set('fcc-cur',cur);renderAll();$('charMsg').textContent='削除しました'};
+$('expBtn').onclick=()=>{const blob=new Blob([JSON.stringify({app:'ff11-complete-check',v:1,chars},null,1)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='ff11-complete-check.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const j=JSON.parse(await f.text());if(!Array.isArray(j.chars))throw 0;
+    const inc=j.chars.filter(c=>c&&typeof c.name==='string'&&c.done&&typeof c.done==='object').map(c=>({id:String(c.id||'c'+Math.random()),name:c.name,done:Object.fromEntries(Object.entries(c.done).filter(([k,v])=>v===true))}));
+    if(!confirm(inc.length+'キャラ分を読み込みます。同じIDのキャラは上書きします。よろしいですか？'))return;
+    for(const c of inc){const i=chars.findIndex(x=>x.id===c.id);if(i>=0)chars[i]=c;else chars.push(c)}
+    if(!curChar()&&chars[0])cur=chars[0].id;saveChars();LS.set('fcc-cur',cur);renderAll();$('charMsg').textContent='読み込みました'}
+  catch(x){$('charMsg').textContent='読み込めませんでした（このツールで書き出したファイルを選んでください）'}};
+
+/* ---------- 画像・動画から読み取る ---------- */
+let queue=[],crop=null,worker=null,results=new Map();
+const ocrMsg=t=>$('ocrMsg').textContent=t,prog=p=>$('prog').firstChild.style.width=Math.round(p*100)+'%';
+$('openOcr').onclick=()=>{$('ocr').classList.add('open');$('ocrChar').textContent=curChar()?curChar().name:'（キャラがいません）'};
+$('ocrClose').onclick=()=>$('ocr').classList.remove('open');
+function addFiles(fs){for(const f of fs)if(/^(image|video)\//.test(f.type))queue.push(f);renderQueue()}
+function renderQueue(){const q=$('queue');q.textContent='';queue.forEach((f,i)=>{const s=document.createElement('span');s.textContent=(f.type.startsWith('video')?'🎞 ':'🖼 ')+(f.name||'貼り付けた画像')+' ✕';s.style.cursor='pointer';s.title='クリックで外す';s.onclick=()=>{queue.splice(i,1);renderQueue()};q.appendChild(s)});
+  $('ocrRun').disabled=!queue.length;$('cropBox').hidden=!queue.length;if(queue.length)drawCropPreview(queue[0])}
+$('ocrFiles').onchange=e=>{addFiles([...e.target.files]);e.target.value=''};
+const dz=$('drop');dz.ondragover=e=>{e.preventDefault();dz.classList.add('over')};dz.ondragleave=()=>dz.classList.remove('over');dz.ondrop=e=>{e.preventDefault();dz.classList.remove('over');addFiles([...e.dataTransfer.files])};
+document.addEventListener('paste',e=>{if(!$('ocr').classList.contains('open'))return;const fs=[...(e.clipboardData&&e.clipboardData.files||[])].map((f,i)=>f.name&&f.name!=='image.png'?f:new File([f],'貼り付け'+(queue.length+i+1)+'.png',{type:f.type}));if(fs.length){e.preventDefault();addFiles(fs)}});
+// 動画の1コマ・画像を canvas に
+function once(el,ev){return new Promise((res,rej)=>{el.addEventListener(ev,res,{once:true});el.addEventListener('error',()=>rej(new Error('読み込めないファイルです')),{once:true})})}
+async function* sources(f){
+  if(f.type.startsWith('image')){const b=await createImageBitmap(f);yield {img:b,w:b.width,h:b.height,label:f.name};return}
+  const v=document.createElement('video');v.muted=true;v.preload='auto';v.src=URL.createObjectURL(f);
+  try{await once(v,'loadedmetadata');const dur=isFinite(v.duration)?v.duration:0,step=0.4;
+    for(let t=0;t<=dur;t+=step){v.currentTime=Math.min(t,Math.max(0,dur-0.05));await once(v,'seeked');yield {img:v,w:v.videoWidth,h:v.videoHeight,label:f.name+' '+t.toFixed(1)+'秒',t,dur}}}
+  finally{URL.revokeObjectURL(v.src)}}
+async function drawCropPreview(f){const cv=$('cropCv');try{for await(const s of sources(f)){cv.width=s.w;cv.height=s.h;cv.getContext('2d').drawImage(s.img,0,0);break}}catch(e){}showCrop()}
+function showCrop(){const r=$('cropRect'),cv=$('cropCv');if(!crop){r.style.display='none';return}const W=cv.clientWidth,H=cv.clientHeight;Object.assign(r.style,{display:'block',left:crop[0]*W+'px',top:crop[1]*H+'px',width:crop[2]*W+'px',height:crop[3]*H+'px'})}
+{let p0=null;const cv=$('cropCv');const pos=e=>{const b=cv.getBoundingClientRect();return [Math.min(1,Math.max(0,(e.clientX-b.left)/b.width)),Math.min(1,Math.max(0,(e.clientY-b.top)/b.height))]};
+  cv.onpointerdown=e=>{p0=pos(e);cv.setPointerCapture(e.pointerId)};
+  cv.onpointermove=e=>{if(!p0)return;const p=pos(e);crop=[Math.min(p0[0],p[0]),Math.min(p0[1],p[1]),Math.abs(p[0]-p0[0]),Math.abs(p[1]-p0[1])];showCrop()};
+  cv.onpointerup=()=>{p0=null;if(crop&&(crop[2]<0.03||crop[3]<0.03))crop=null;showCrop()};
+  $('cropReset').onclick=()=>{crop=null;showCrop()};window.addEventListener('resize',showCrop)}
+// 読み取りやすくする：拡大して、明るい文字を黒・それ以外を白に
+const work=document.createElement('canvas'),small=document.createElement('canvas');
+function prep(s){const sx=crop?crop[0]*s.w:0,sy=crop?crop[1]*s.h:0,sw=crop?crop[2]*s.w:s.w,sh=crop?crop[3]*s.h:s.h;
+  const k=sw<1000?3:2;work.width=Math.round(sw*k);work.height=Math.round(sh*k);const g=work.getContext('2d',{willReadFrequently:true});g.imageSmoothingQuality='high';g.drawImage(s.img,sx,sy,sw,sh,0,0,work.width,work.height);
+  const im=g.getImageData(0,0,work.width,work.height),d=im.data;for(let i=0;i<d.length;i+=4){const v=(d[i]+d[i+1])/2>110?0:255;d[i]=d[i+1]=d[i+2]=v;d[i+3]=255}g.putImageData(im,0,0);return work}
+function sig(s){small.width=48;small.height=27;const g=small.getContext('2d',{willReadFrequently:true});const sx=crop?crop[0]*s.w:0,sy=crop?crop[1]*s.h:0,sw=crop?crop[2]*s.w:s.w,sh=crop?crop[3]*s.h:s.h;g.drawImage(s.img,sx,sy,sw,sh,0,0,48,27);const d=g.getImageData(0,0,48,27).data,o=new Uint8Array(48*27);for(let i=0;i<o.length;i++)o[i]=(d[i*4]+d[i*4+1]+d[i*4+2])/3;return o}
+const sigDiff=(a,b)=>{let t=0;for(let i=0;i<a.length;i++)t+=Math.abs(a[i]-b[i]);return t/a.length};
+function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement('script');s.src=src;s.onload=res;s.onerror=()=>rej(new Error('読み取りのプログラムをダウンロードできませんでした（ネットにつながっているか確認してください）'));document.head.appendChild(s)})}
+async function getWorker(){if(worker)return worker;
+  if(!window.Tesseract){ocrMsg('読み取りのプログラムを準備しています…');await loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js')}
+  ocrMsg('日本語のデータを準備しています（初回は少し時間がかかります）…');
+  worker=await Tesseract.createWorker('jpn');await worker.setParameters({tessedit_pageseg_mode:'6',preserve_interword_spaces:'1'});return worker}
+$('ocrRun').onclick=async()=>{const btn=$('ocrRun');btn.disabled=true;results=new Map();$('resBox').hidden=true;$('applyMsg').textContent='';prog(0);
+  try{const w=await getWorker();CANDS=CANDS||makeCands(ITEMS);let n=0,frames=0;
+    for(let fi=0;fi<queue.length;fi++){const f=queue[fi];let last=null;
+      for await(const s of sources(f)){
+        if(s.dur!=null){const g=sig(s);if(last&&sigDiff(g,last)<3)continue;last=g}
+        frames++;ocrMsg('読み取り中… '+(f.name||'')+(s.dur!=null?'（'+Math.round(s.t)+' / '+Math.round(s.dur)+'秒）':''));
+        prog((fi+(s.dur?s.t/s.dur:1))/queue.length);
+        const {data}=await w.recognize(prep(s));const m=matchText(data.text||'',CANDS);
+        for(const r of m.res){if(!r.pick)continue;const [sc,i]=r.pick,key=CANDS[i].q.key,prev=results.get(key);const sure=sc>=0.75&&!r.amb;
+          if(!prev||(sure&&!prev.sure)||(sure===prev.sure&&sc>prev.sc))results.set(key,{sc,i,sure,line:r.line,alts:r.c.filter(([s2])=>s2>=0.4).map(x=>x[1]),src:s.label});n++}}}
+    prog(1);ocrMsg(frames+'コマを読み取り、'+results.size+'件見つかりました');renderResults()}
+  catch(e){ocrMsg(e.message||String(e))}
+  btn.disabled=!queue.length};
+function renderResults(){const tb=$('res').tBodies[0];tb.textContent='';const c=curChar(),as=$('ocrAs').value==='1';
+  const rows=[...results.values()].sort((a,b)=>a.i-b.i);
+  for(const r of rows){const tr=document.createElement('tr');const q=()=>CANDS[r.i].q;
+    const box=cb(false,!c,()=>{});const set=()=>{const done=isDone(c,q().key);box.checked=r.sure&&done!==as;state.textContent=done?'完了':'未完了';state.className='sm'};
+    const sel=document.createElement('select');const opts=[...new Set([r.i,...r.alts])];
+    for(const j of opts){const o=document.createElement('option');o.value=j;o.textContent=LOGS[CANDS[j].q.log]+'：'+CANDS[j].q.name;sel.appendChild(o)}
+    sel.onchange=()=>{r.i=+sel.value;set()};
+    const lv=document.createElement('span');lv.className='tag '+(r.sure?'g':'w');lv.textContent=r.sure?'確実':'要確認';
+    const state=td('sm');const t1=td('c');t1.appendChild(box);const t2=td();t2.appendChild(sel);const t3=td();t3.appendChild(lv);const raw=td('raw',r.line);raw.title=r.line+'\n（'+r.src+'）';
+    tr.append(t1,t2,t3,state,raw);tr._get=()=>({key:q().key,on:box.checked});tb.appendChild(tr);set()}
+  $('resBox').hidden=false;$('ocrChar').textContent=c?c.name:'（キャラがいません）'}
+$('ocrAs').onchange=()=>{if(results.size)renderResults()};
+$('ocrApply').onclick=()=>{const c=curChar();if(!c){$('applyMsg').textContent='先にキャラを追加してください';return}const as=$('ocrAs').value==='1';let n=0;c.done=c.done||{};
+  for(const tr of $('res').tBodies[0].rows){const {key,on}=tr._get();if(!on)continue;if(as)c.done[key]=true;else delete c.done[key];n++}
+  saveChars();renderAll();renderResults();$('applyMsg').textContent=n+'件を'+(as?'完了':'未完了')+'にしました'};
+
+/* ---------- 起動 ---------- */
+const cached=LS.get('fcc-model',null);
+if(cached&&cached.v===1&&Array.isArray(cached.items)&&cached.items.length){setModel(cached.items);st('')}
+else{$('setup').hidden=false;$('filters').hidden=true;renderTabs()}
+}
+</script></body></html>
